@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Valsane — Exploration V1.13</title><style>*{box-sizing:border-box}body{margin:0;background:#10171e;color:#e5e2d9;font:14px system-ui}header,footer{display:flex;align-items:center;gap:12px;padding:12px 20px;flex-wrap:wrap}header b{letter-spacing:3px}button,input,textarea,select{background:#242f38;color:#eee;border:1px solid #53616b;border-radius:5px;padding:8px}button{cursor:pointer}button:hover{border-color:#e4bd7d}#game{position:relative;width:min(100%,1600px);margin:auto;aspect-ratio:16/9}canvas{display:block}#panel{position:absolute;right:3%;top:12%;width:min(300px,85%);background:#101820ef;border:1px solid #a48b61;padding:18px;border-radius:8px;z-index:3}#panel button{margin:4px}#panel input,#panel textarea{width:100%;margin:4px 0}#panel[hidden]{display:none}#touch{display:flex;gap:8px}#touch button{touch-action:none;user-select:none}small{color:#a6b0b9}</style><header><b>VALSANE / EXPLORATION</b><small>V1.13 · Secteur 01</small><span style="flex:1"></span><button id="inventory">Inventaire [I]</button><button id="editor">Mode Créateur</button><button id="reset">Nouvelle partie</button></header><div id="game"><div id="panel" hidden></div></div><footer><div id="touch"><button data-key="left">◀</button><button data-key="right">▶</button><button data-key="up">↑</button><button data-key="down">↓</button><button data-key="jump">Saut</button><button id="interact">Main</button><button id="torch">Lampe</button></div><small>Q/D ou ←/→ · Maj courir · Espace sauter · Z/S échelle · E fouiller · F lampe</small></footer><script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script><script src="assets/sprites.js?v=16"></script><script src="assets/walk-v112.js?v=112"></script><script>
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Valsane — Exploration V1.14</title><style>*{box-sizing:border-box}body{margin:0;background:#10171e;color:#e5e2d9;font:14px system-ui}header,footer{display:flex;align-items:center;gap:12px;padding:12px 20px;flex-wrap:wrap}header b{letter-spacing:3px}button,input,textarea,select{background:#242f38;color:#eee;border:1px solid #53616b;border-radius:5px;padding:8px}button{cursor:pointer}button:hover{border-color:#e4bd7d}#game{position:relative;width:min(100%,1600px);margin:auto;aspect-ratio:16/9}canvas{display:block}#panel{position:absolute;right:3%;top:12%;width:min(300px,85%);background:#101820ef;border:1px solid #a48b61;padding:18px;border-radius:8px;z-index:3}#panel button{margin:4px}#panel input,#panel textarea{width:100%;margin:4px 0}#panel[hidden]{display:none}#touch{display:flex;gap:8px}#touch button{touch-action:none;user-select:none}small{color:#a6b0b9}</style><header><b>VALSANE / EXPLORATION</b><small>V1.14 · Secteur 01</small><span style="flex:1"></span><button id="inventory">Inventaire [I]</button><button id="editor">Mode Créateur</button><button id="reset">Nouvelle partie</button></header><div id="game"><div id="panel" hidden></div></div><footer><div id="touch"><button data-key="left">◀</button><button data-key="right">▶</button><button data-key="up">↑</button><button data-key="down">↓</button><button data-key="jump">Saut</button><button id="interact">Main</button><button id="torch">Lampe</button></div><small>Q/D ou ←/→ · Maj courir · Espace sauter · Z/S échelle · E fouiller · F lampe</small></footer><script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script><script src="assets/sprites.js?v=16"></script><script src="assets/walk-v112.js?v=112"></script><script>
 const W=824,H=464,ground=357,topY=229;const initial=[{id:'hut',name:'Poste de sécurité',x:105,y:230,w:135,h:120,loot:[['Piles',45],['Clé rouillée',10],['Conserve',30],['Document',20]]},{id:'cab',name:'Cabine du camion',x:400,y:220,w:140,h:130,loot:[['Munitions',35],['Eau',45]]},{id:'cargo',name:'Cargaison',x:548,y:225,w:106,h:65,loot:[['Outils',40],['Bandage',35]]},{id:'crates',name:'Caisses',x:550,y:312,w:85,h:40,loot:[['Conserve',55],['Piles',30]]},{id:'barrels',name:'Bidons',x:669,y:296,w:75,h:56,loot:[['Eau',45],['Carburant',20]]},{id:'deck',name:'Plateforme',x:655,y:190,w:100,h:40,loot:[['Document',45],['Bandage',30]]}];let zones=JSON.parse(localStorage.getItem('valsane-zones')||'null')||initial,inv={},searched={},edit=false,scene,held={},modal=false,selected=null;const panel=document.querySelector('#panel');function close(){panel.hidden=true;modal=false}function open(title){panel.replaceChildren();panel.hidden=false;modal=true;const h=document.createElement('h3');h.textContent=title;panel.append(h);btn('Fermer',close)}function btn(t,f){let b=document.createElement('button');b.textContent=t;b.onclick=f;panel.append(b);return b}function line(t){let p=document.createElement('p');p.textContent=t;panel.append(p)}function inventory(){open('Inventaire');Object.entries(inv).forEach(([n,q])=>line(n+' × '+q));if(!Object.keys(inv).length)line('Sac vide.')}function search(z){if(!z||modal||edit)return;open(z.name);if(!searched[z.id])searched[z.id]=z.loot.filter(a=>Math.random()*100<a[1]).map(a=>a[0]);let items=searched[z.id];if(!items.length)line('Il ne reste rien ici.');else{items.slice().forEach(n=>{btn('Prendre : '+n,()=>{inv[n]=(inv[n]||0)+1;items.splice(items.indexOf(n),1);close();search(z)})});btn('Tout récupérer',()=>{items.forEach(n=>inv[n]=(inv[n]||0)+1);items.length=0;close()})}}
 function configure(z){open('Zone interactive');let n=document.createElement('input');n.value=z.name;panel.append(n);let a=document.createElement('textarea');a.rows=5;a.value=z.loot.map(x=>x.join(' : ')).join('\n');line('Ressource : probabilité (0–100), une par ligne');panel.append(a);btn('Enregistrer',()=>{z.name=n.value||'Zone';z.loot=a.value.split('\n').map(s=>s.split(':')).filter(x=>x[0].trim()&&Number.isFinite(Number(x[1]))).map(x=>[x[0].trim(),Math.max(0,Math.min(100,Number(x[1])))]);if(!zones.includes(z))zones.push(z);localStorage.setItem('valsane-zones',JSON.stringify(zones));close()});btn('Supprimer',()=>{zones=zones.filter(x=>x!==z);localStorage.setItem('valsane-zones',JSON.stringify(zones));close()})}
 
@@ -64,27 +64,29 @@ if((state==='walk'||state==='run'||state==='idle')&&this.walk3D?.complete&&this.
    }
    rawFrames.push(im);bottoms.push(bottom);heads.push(head);
   }
-  // One fixed reference baseline. Smooth cyclic foot-envelope and compensate
-  // only the remaining upper-body bounce, tapering to zero at the planted sole.
-  const mean=v=>v.reduce((a,b)=>a+b,0)/v.length;
-  const smooth=(v,i)=>(v[(i+38)%40]+2*v[(i+39)%40]+3*v[i]+2*v[(i+1)%40]+v[(i+2)%40])/9;
-  const referenceBottom=mean(bottoms);
-  const referenceHead=mean(heads.map((h,i)=>h+129-bottoms[i]));
+  // Stabilize the head against a fixed target using a continuous, monotone
+  // vertical mapping anchored at the sole. No rounded row-by-row overlaps.
+  const sortedHeights=heads.map((h,i)=>bottoms[i]-h).sort((a,b)=>a-b);
+  const targetHeight=sortedHeights[20];
   for(let i=0;i<40;i++){
    const frame=document.createElement('canvas');frame.width=100;frame.height=130;
    const fc=frame.getContext('2d');fc.imageSmoothingEnabled=false;
-   const raw=document.createElement('canvas');raw.width=100;raw.height=130;raw.getContext('2d').putImageData(rawFrames[i],0,0);
-   const shift=129-bottoms[i];
-   // Preserve the actual contact point. Avoid the prior whole-sprite jump
-   // by applying a gentle continuous compensation to the torso only.
-   const headDelta=(referenceHead-(heads[i]+shift))*.60;
-   const filtered=(smooth(heads,i)-heads[i])*.15;
-   const correction=Math.max(-4,Math.min(4,headDelta+filtered));
-   for(let y=0;y<130;y++){
-    const weight=Math.max(0,Math.min(1,(bottoms[i]-y)/65));
-    const dy=y+shift+correction*weight;
-    fc.drawImage(raw,0,y,100,1,0,Math.round(dy),100,1.25);
+   const src=rawFrames[i],out=fc.createImageData(100,130);
+   const h=heads[i],b=bottoms[i],height=b-h;
+   if(height<1){this.gradedWalk.push(frame);continue;}
+   // Retain a small amount of natural rise and fall, but remove 90% of it.
+   const visibleHeight=targetHeight+(height-targetHeight)*.10;
+   const top=129-visibleHeight;
+   // Keep the entire lower leg region at native scale; absorb the small
+   // compensation progressively above it instead of shifting the whole sprite.
+   const pivot=b-Math.min(28,height*.30),destPivot=129-(b-pivot);
+   for(let y=Math.max(0,Math.floor(top));y<130;y++){
+    let sy=y>=destPivot?b+y-129:h+(y-top)*(pivot-h)/Math.max(1,destPivot-top);
+    if(sy<h-.5||sy>b+.5)continue;
+    const iy=Math.max(h,Math.min(b,Math.round(sy)));
+    out.data.set(src.data.subarray(iy*400,iy*400+400),y*400);
    }
+   fc.putImageData(out,0,0);
    this.gradedWalk.push(frame);
   }
  }
