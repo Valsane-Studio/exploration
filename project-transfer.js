@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),status=$('transferStatus'),out=$('exportProject'),inBtn=$('importProject'),input=$('projectFile'),toggle=$('transferToggle'),panel=$('transferPanel');
 const exact=new Set(['valsane-rue01-image','valsane-rue01-zones','valsane-rue01-story','valsane-rue01-light-zones','valsane-hero-size-v165']);
-const prefixes=['valsane-room-zones:','valsane-room-story:','valsane-room-light:','valsane-bounds-v173:','valsane-look-v172:','valsane-light-','valsane-narration-'];
+const prefixes=['valsane-room-zones:','valsane-room-width:','valsane-room-story:','valsane-room-light:','valsane-bounds-v173:','valsane-look-v172:','valsane-light-','valsane-narration-'];
 const permitted=k=>exact.has(k)||prefixes.some(p=>k.startsWith(p));
 const stores=[['valsane-character-v06','files'],['valsane-interiors-v171','images']];
 const magic='VALSANE-PROJECT-1\n',encoder=new TextEncoder(),decoder=new TextDecoder();
