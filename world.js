@@ -236,18 +236,31 @@ const arrivalButton=document.createElement('button');arrivalButton.type='button'
 const arrivalCache=new Map();
 async function arrivalSettings(id){try{const data=await roomFile('arrival:'+id)||{};const result={default:{x:data.x,facing:data.facing},...data,bySource:data.bySource||{}};arrivalCache.set(id,result);return result}catch(e){console.warn('Position d’arrivée',e);return {bySource:{}}}}
 function arrivalPoint(settings,source){return settings.bySource?.[source]||settings.default||settings}
-function arrivalLocations(){const found=new Map([['street','Rue 01']]);for(const k of Object.keys(localStorage)){if(k!=='valsane-rue01-zones'&&!k.startsWith('valsane-room-zones:'))continue;try{for(const z of JSON.parse(localStorage.getItem(k)||'[]'))if(z.type==='entry')found.set(z.id,z.name||z.id)}catch{}}return found}
+function arrivalLocations(id){
+ const names=new Map([['street','Rue 01']]),links=new Set();
+ for(const k of Object.keys(localStorage)){
+ if(k!=='valsane-rue01-zones'&&!k.startsWith('valsane-room-zones:'))continue;
+ const parent=k==='valsane-rue01-zones'?'street':k.slice('valsane-room-zones:'.length);
+ try{for(const z of JSON.parse(localStorage.getItem(k)||'[]')){
+ if(z.type!=='entry'||!z.id)continue;
+ names.set(z.id,z.name||z.id);
+ if(parent===id)links.add(z.id);
+ if(z.id===id)links.add(parent);
+ }}catch{}
+ }
+ links.delete(id);
+ return new Map([...links].map(key=>[key,names.get(key)||key]).sort((a,b)=>a[1].localeCompare(b[1],'fr')));
+}
 arrivalButton.onclick=async()=>{
  if(!scene?.background||entering||modal||edit||window.valsaneLightEditing||window.valsaneStoryEditing||window.valsaneBoundsEditing)return;
  const id=locationId,width=window.valsaneMapWidth||MAP,initial=window.valsaneCheckpointPlayer?.()||{x:65,facing:1};const saved=await arrivalSettings(id);
  if(id!==locationId||modal||entering)return;
  open('Positions d’arrivée · '+(interior?.name||'Rue 01'));
- line('Choisis le lieu de provenance, puis la position et l’orientation. Le point par défaut sert si aucune provenance spécifique n’est définie.');
+ line('Choisis le lieu de provenance, puis la position et l’orientation. Seuls les lieux directement reliés par une entrée sont proposés. Le point par défaut sert si aucune provenance spécifique n’est définie.');
  const root=document.createElement('div');root.className='location-music';panel.append(root);
  const source=document.createElement('select');source.style.width='100%';
- source.append(new Option('Toutes les autres provenances (défaut)',''));
- const locations=arrivalLocations();
- for(const key of Object.keys(saved.bySource))if(!locations.has(key))locations.set(key,key);
+ source.append(new Option('Point d’arrivée par défaut',''));
+ const locations=arrivalLocations(id);
  for(const [key,name] of locations)if(key!==id)source.append(new Option(name+(saved.bySource[key]?' · configuré':''),key));
  const sourceLabel=document.createElement('label');sourceLabel.textContent='Le personnage vient de :';sourceLabel.append(source);root.append(sourceLabel);
  const label=document.createElement('label'),slider=document.createElement('input'),read=document.createElement('span');
