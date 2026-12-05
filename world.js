@@ -180,3 +180,51 @@ window.valsaneWorld={storyChildren:()=>zones.filter(z=>z.type==='entry').map(z=>
 document.getElementById('reloadAmmo').onclick=()=>{reload();document.getElementById('view').focus()};refreshAmmo();
 document.getElementById('entryPrompt').onclick=e=>{e.stopPropagation();scene?.interact();document.getElementById('view').focus()};
 document.getElementById('lootPrompt').onclick=e=>{e.stopPropagation();scene?.interact();document.getElementById('view').focus()};
+
+/* Foreground layers: world-space positions, independent of collision and progression. */
+let fgRows=[],fgLocation=null,fgSerial=0;
+const fgView=document.getElementById('view'),fgLayer=document.createElement('div');
+fgLayer.style.cssText='position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4';
+fgView.append(fgLayer);
+const fgNodes=new Map();
+function fgRender(){
+ const width=window.valsaneMapWidth||MAP,scroll=window.valsaneScrollX||0;
+ for(const row of fgRows){
+ let n=fgNodes.get(row.id);
+ if(!n){n=document.createElement(row.file?'img':'div');n.style.position='absolute';n.style.pointerEvents='none';if(row.file){n.src=URL.createObjectURL(row.file);n.dataset.url=n.src;n.draggable=false}else{n.style.background='linear-gradient(90deg,#101211 0%,#191b18 76%,#34352e 89%,#171916 100%)'}fgLayer.append(n);fgNodes.set(row.id,n)}
+ n.style.left=((row.x*width-scroll)/W*100)+'%';n.style.top=(row.y/H*100)+'%';n.style.width=(row.w*width/W*100)+'%';n.style.height=(row.h/H*100)+'%';n.style.opacity=row.opacity/100;n.style.filter='brightness('+row.brightness+'%) contrast('+row.contrast+'%)';n.style.zIndex=String(fgRows.indexOf(row));
+ }
+ for(const [id,n] of fgNodes)if(!fgRows.some(r=>r.id===id)){if(n.dataset.url)URL.revokeObjectURL(n.dataset.url);n.remove();fgNodes.delete(id)}
+}
+function fgClear(){for(const n of fgNodes.values()){if(n.dataset.url)URL.revokeObjectURL(n.dataset.url);n.remove()}fgNodes.clear()}
+async function fgLoad(id){const serial=++fgSerial;fgLocation=id;fgRows=[];fgClear();try{const rows=await roomFile('foreground:'+id);if(serial===fgSerial){fgRows=Array.isArray(rows)?rows:[];fgRender()}}catch(e){console.warn('Premier plan',e)}}
+const fgButton=document.createElement('button');fgButton.type='button';fgButton.textContent='Premier plan';document.getElementById('editor').after(fgButton);
+async function fgEditor(){
+ if(entering||modal||edit||window.valsaneLightEditing||window.valsaneStoryEditing||window.valsaneBoundsEditing||!scene?.background)return;
+ const id=locationId;let stored;try{stored=await roomFile('foreground:'+id)}catch(e){entryNotice(e.message);return}if(id!==locationId||modal)return;
+ fgRows=Array.isArray(stored)?stored:[];fgClear();fgRender();open('Premier plan · '+(interior?.name||'Rue 01'));
+ line('Éléments visuels uniquement. Le personnage passe derrière. Les réglages sont enregistrés pour ce lieu.');
+ const root=document.createElement('div');root.className='location-music';panel.append(root);let active=null,busy=false;
+ const status=document.createElement('small');status.style.display='block';
+ const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;root.append(b);return b};
+ const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+ const fresh=()=>({id:uid(),name:'Montant sombre',x:Math.min(.95,((window.valsaneScrollX||0)+W/2)/(window.valsaneMapWidth||MAP)),y:0,w:40/(window.valsaneMapWidth||MAP),h:H,opacity:100,brightness:100,contrast:100});
+ async function save(){busy=true;try{await roomFile('foreground:'+id,fgRows);status.textContent='Enregistré'}catch(e){status.textContent='Erreur : '+e.message}finally{busy=false}}
+ function draw(){root.replaceChildren();const select=document.createElement('select');select.style.width='100%';select.append(new Option('Choisir un élément',''));for(const r of fgRows)select.append(new Option(r.name,r.id));select.value=active||'';select.onchange=()=>{active=select.value;draw()};root.append(select);
+ button('+ Montant sombre',async()=>{if(busy)return;const r=fresh();fgRows.push(r);active=r.id;fgRender();draw();await save()});
+ const upload=document.createElement('input');upload.type='file';upload.accept='image/png';upload.onchange=async()=>{if(busy||!upload.files[0])return;const file=upload.files[0];try{const img=await variantImage(file);if(id!==locationId||panel.hidden)return;const r=fresh();r.file=file;r.name=file.name;r.w=Math.min(.9,200/(window.valsaneMapWidth||MAP));r.h=Math.min(H,200*img.naturalHeight/img.naturalWidth);fgRows.push(r);active=r.id;fgRender();draw();await save()}catch(e){status.textContent='Image illisible'}};root.append(upload);
+ const r=fgRows.find(a=>a.id===active);if(r){
+ const name=document.createElement('input');name.value=r.name;name.onchange=async()=>{if(busy)return;r.name=name.value||'Premier plan';draw();await save()};root.append(name);
+ const width=window.valsaneMapWidth||MAP;
+ for(const [key,label,min,max,step,mul] of [['x','Position X',0,width,1,width],['y','Position Y',0,H,1,1],['w','Largeur',1,width,1,width],['h','Hauteur',1,H,1,1],['opacity','Opacité',0,100,1,1],['brightness','Luminosité',0,200,1,1],['contrast','Contraste',0,200,1,1]]){
+ const l=document.createElement('label'),read=document.createElement('span'),input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=Math.round(r[key]*mul);read.textContent=input.value;l.textContent=label+' · ';l.append(read,input);root.append(l);input.oninput=()=>{r[key]=Number(input.value)/mul;read.textContent=input.value;fgRender()};input.onchange=()=>save();
+ }
+ button('Dupliquer',async()=>{if(busy)return;const copy={...r,id:uid(),name:r.name+' (copie)',x:Math.min(.98,r.x+.02)};fgRows.push(copy);active=copy.id;fgRender();draw();await save()});
+ button('Supprimer',async()=>{if(busy)return;fgRows=fgRows.filter(a=>a.id!==r.id);active=null;fgRender();draw();await save()});
+ button('Enregistrer',save);
+ }root.append(status)}
+ active=fgRows[0]?.id||null;draw();
+}
+fgButton.onclick=fgEditor;
+function fgTick(){if(fgLocation!==window.valsaneLocationId)fgLoad(window.valsaneLocationId||'street');fgRender();requestAnimationFrame(fgTick)}
+requestAnimationFrame(fgTick);
