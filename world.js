@@ -9,7 +9,7 @@ function normalizeLoot(a){const aliases={'Bandage':'Bandages','Munitions':'Munit
 function refreshAmmo(){updateWeaponHud();const e=document.getElementById('ammoLabel'),b=document.getElementById('reloadAmmo');if(e)e.textContent='Pistolet '+mag+'/'+reserve+(reloadUntil?' · rechargement…':'');if(b)b.disabled=!window.valsaneCanReload?.()||!inv.Pistolet||mag>=12||reserve<=0||!!reloadUntil;for(const [k,n] of Object.entries(weaponNames)){const radio=document.querySelector('[name=testWeapon][value='+k+']');if(radio)radio.disabled=!inv[n]}}
 function reload(){if(!window.valsaneCanReload?.()||!inv.Pistolet||mag>=12||reserve<=0||reloadUntil||modal||edit||window.valsaneLightEditing)return false;reloadUntil=performance.now()+5000;refreshAmmo();return true}
 function updateReload(){if(reloadUntil&&performance.now()>=reloadUntil){const amount=Math.min(12-mag,reserve);mag+=amount;reserve-=amount;reloadUntil=0;refreshAmmo()}}
-function acquire(a){const [n,p,q]=a;if(n==='Pistolet'){if(!inv.Pistolet){inv.Pistolet=1;mag=q}else reserve+=q}else if(n==='Munitions Pistolet')reserve+=q;else inv[n]=(inv[n]||0)+q;refreshAmmo()}
+function acquire(a){const [n,p,q]=a;const newWeapon=Object.keys(weaponNames).find(k=>weaponNames[k]===n&&!inv[n]);if(n==='Pistolet'){if(!inv.Pistolet){inv.Pistolet=1;mag=q}else reserve+=q}else if(n==='Munitions Pistolet')reserve+=q;else inv[n]=(inv[n]||0)+q;if(newWeapon)window.valsaneSetWeapon?.(newWeapon,true);refreshAmmo()}
 function spendEnergy(n){energy=Math.max(0,energy-n)}function recoverEnergy(dt){if(energy>=100){energyElapsed=0;return}energyElapsed+=Math.max(0,dt);while(energyElapsed>=30&&energy<100){energy++;energyElapsed-=30}if(energy>=100)energyElapsed=0}function inventory(){
  open('Le survivant');
  document.getElementById('backpackHud').setAttribute('aria-expanded','true');
@@ -334,6 +334,7 @@ async function travelPassage(z){
 }
 
 function updateWeaponHud(){
+ const weaponButton=document.getElementById('touchWeapon');if(weaponButton){const available=Object.values(weaponNames).some(n=>!!inv[n]);weaponButton.disabled=!available;weaponButton.setAttribute('aria-disabled',String(!available));}
  const hud=document.getElementById('equippedHud');if(!hud)return;
  const player=window.valsaneCheckpointPlayer?.(),key=player?.armed?player.weapon:'none';
  const names={none:'Mains nues',stick:'Bâton',knife:'Couteau',pistol:'Pistolet'},type=names[key]?key:'none';
