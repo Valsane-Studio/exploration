@@ -6,7 +6,7 @@ function actionCatalog(){const found=new Map();const add=(a)=>{const id=actionNu
 function doorAllowed(z){if(!z.locked||unlockedDoors.has(doorKey(z)))return true;const item=z.requiredItem,hasItem=!!item&&accessItems.includes(item)&&Number(inv[item]||0)>0;if(z.unlockByAction){const id=actionNumber(z.requiredActionId);return !!id&&completedActions.has(id)&&(!item||hasItem)}return hasItem}
 let hp=100,energy=100,energyElapsed=0,mag=0,reserve=0,reloadUntil=0;const weaponNames={stick:'Bâton',knife:'Couteau',pistol:'Pistolet'};
 function normalizeLoot(a){const aliases={'Bandage':'Bandages','Munitions':'Munitions Pistolet','Baton':'Bâton','Medicaments':'Médicaments'};const n=aliases[a[0]]||a[0];return [n,Math.max(0,Math.min(100,Number(a[1])||0)),Math.max(n==='Pistolet'?0:1,Math.min(n==='Pistolet'?12:999,Math.floor(Number(a[2]??(n==='Pistolet'?12:1))||0)))]}
-function refreshAmmo(){const e=document.getElementById('ammoLabel'),b=document.getElementById('reloadAmmo');if(e)e.textContent='Pistolet '+mag+'/'+reserve+(reloadUntil?' · rechargement…':'');if(b)b.disabled=!window.valsaneCanReload?.()||!inv.Pistolet||mag>=12||reserve<=0||!!reloadUntil;for(const [k,n] of Object.entries(weaponNames)){const radio=document.querySelector('[name=testWeapon][value='+k+']');if(radio)radio.disabled=!inv[n]}}
+function refreshAmmo(){updateWeaponHud();const e=document.getElementById('ammoLabel'),b=document.getElementById('reloadAmmo');if(e)e.textContent='Pistolet '+mag+'/'+reserve+(reloadUntil?' · rechargement…':'');if(b)b.disabled=!window.valsaneCanReload?.()||!inv.Pistolet||mag>=12||reserve<=0||!!reloadUntil;for(const [k,n] of Object.entries(weaponNames)){const radio=document.querySelector('[name=testWeapon][value='+k+']');if(radio)radio.disabled=!inv[n]}}
 function reload(){if(!window.valsaneCanReload?.()||!inv.Pistolet||mag>=12||reserve<=0||reloadUntil||modal||edit||window.valsaneLightEditing)return false;reloadUntil=performance.now()+5000;refreshAmmo();return true}
 function updateReload(){if(reloadUntil&&performance.now()>=reloadUntil){const amount=Math.min(12-mag,reserve);mag+=amount;reserve-=amount;reloadUntil=0;refreshAmmo()}}
 function acquire(a){const [n,p,q]=a;if(n==='Pistolet'){if(!inv.Pistolet){inv.Pistolet=1;mag=q}else reserve+=q}else if(n==='Munitions Pistolet')reserve+=q;else inv[n]=(inv[n]||0)+q;refreshAmmo()}
@@ -331,4 +331,17 @@ async function travelPassage(z){
  interior=previous;window.valsaneInterior=!!interior;window.valsaneMapWidth=interior?.width||MAP;document.getElementById('roomName').textContent=interior?.name||'';document.getElementById('roomName').hidden=!interior;
  switchLocation(z.destination);const width=window.valsaneMapWidth,key=interior?.key||scene.streetTexture;scene.background.setTexture(key).setDisplaySize(width,H);decorSource(key);scene.cameras.main.setBounds(0,0,width,H);window.valsaneTeleport?.(Number.isFinite(point.x)?point.x*width:65,point.facing===-1?-1:1);completeAction(z.actionId);close();scheduleStoryArrival('arrival');document.getElementById('view').focus();
  }catch(e){if(epoch===worldEpoch)entryNotice(e.message)}finally{entering=false;saveCheckpoint()}
+}
+
+function updateWeaponHud(){
+ const hud=document.getElementById('equippedHud');if(!hud)return;
+ const player=window.valsaneCheckpointPlayer?.(),key=player?.armed?player.weapon:'none';
+ const names={none:'Mains nues',stick:'Bâton',knife:'Couteau',pistol:'Pistolet'},type=names[key]?key:'none';
+ const state=type+':'+(type==='pistol'?[mag,reserve,!!reloadUntil].join(':'):'');
+ if(hud.dataset.state===state)return;hud.dataset.state=state;hud.dataset.weapon=type;
+ hud.querySelector('.equipped-name').textContent=names[type];
+ const ammo=hud.querySelector('.equipped-ammo');ammo.hidden=type!=='pistol';
+ hud.querySelector('.equipped-loaded').textContent=String(mag).padStart(2,'0');
+ hud.querySelector('.equipped-reserve').textContent=String(reserve);
+ hud.querySelector('.equipped-reload').hidden=!reloadUntil||type!=='pistol';
 }
