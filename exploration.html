@@ -52,7 +52,7 @@ header .brand{font-size:clamp(16px,2vw,24px);letter-spacing:.2em;color:#b8ae98}h
 body.immersion #worldBar,body.immersion #weaponBar,body.immersion #commonSettings,body.immersion #settingsPanel,body.immersion #pad{display:none!important}
 body.immersion #view{width:min(100%,1600px,calc((100dvh - 75px)*824/464));margin:10px auto 0}
 @media(pointer:coarse){body.immersion #pad{display:flex!important}body.immersion #keyDebug{display:none}body.immersion #view{width:min(100%,1600px,calc((100dvh - 145px)*824/464))}}
-@media(max-width:700px){header{padding:9px 10px;gap:7px}header .brand{font-size:15px;letter-spacing:.1em}header .brand-name{font-size:21px;letter-spacing:.09em}header small{font-size:9px}#immersionToggle{font-size:9px;padding:5px 6px}#survivalHud{width:125px;gap:4px}.hud-track{height:3px}#storyBubble{font-size:clamp(14px,3vw,20px)!important;padding:7px 12px!important}#storyBubble:after{margin-top:4px}#panel{padding:10px}#panel h3{font-size:22px}}
+@media(max-width:700px){header{padding:9px 10px;gap:7px}header .brand{font-size:15px;letter-spacing:.1em}header .brand-name{font-size:21px;letter-spacing:.09em}header small{font-size:9px}#immersionToggle{font-size:9px;padding:5px 6px}#survivalHud{width:125px;gap:4px}.hud-track{height:3px}#storyBubble{font-size:clamp(11px,2.8vw,13px)!important;line-height:1.35!important;padding:5px 10px!important}#storyBubble:after{margin-top:4px}#panel{padding:10px}#panel h3{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.hud-track i{transition:none}}
 
 /* V1.83 — field-signage language for interactive locations */
@@ -89,7 +89,7 @@ body.immersion #mobileControls{display:block}body.immersion #pad{display:none!im
 body.immersion #view{width:min(100%,1600px,calc((100dvh - 60px)*824/464));touch-action:none}
 body.immersion #view:has(#panel:not([hidden])) #mobileControls{visibility:hidden}
 body.immersion #view:has(#panel:not([hidden])) #panel{touch-action:pan-y}
-body.immersion #storyBubble{bottom:23%!important;width:min(60%,620px)!important;max-width:60%!important;font-size:clamp(13px,3.6dvh,22px)!important}
+body.immersion #storyBubble{bottom:23%!important;width:min(76%,620px)!important;max-width:76%!important;font-size:clamp(11px,2.7dvh,14px)!important;line-height:1.35!important;padding:5px 10px!important}
 body.immersion #backpackHud{width:clamp(40px,11dvh,65px)}
 }
 @media(pointer:coarse) and (orientation:portrait){body.immersion #portraitHint{display:block;position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-width:90%;font:10px/1.2 var(--reading);color:#e4ddc9;background:#101719dd;padding:3px 6px;z-index:7;pointer-events:none;text-align:center}.touch-actions button{width:48px}#touchJoystick{width:68px}.touch-aux{bottom:60px}.touch-aux button{width:28px}}
